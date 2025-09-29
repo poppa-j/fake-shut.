@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Device Shutdown</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root { --bg:#000; --fg:#fff; --muted:#9a9a9a; --big:28vmin; }
+  html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial;background:var(--bg);color:var(--fg);}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:6vmin;box-sizing:border-box;text-align:center;}
+  .logo{font-weight:600;font-size:calc(var(--big)*0.6);letter-spacing:-1px;margin-bottom:6vmin;}
+  .message{font-size:calc(var(--big)*0.32);margin-bottom:4vmin;}
+  .count{font-size:calc(var(--big)*0.6);font-weight:700;margin-top:1vmin;}
+  .hint{color:var(--muted);font-size:4vmin;margin-top:6vmin;}
+  .btn{margin-top:6vmin;background:transparent;border:1px solid rgba(255,255,255,0.12);color:var(--fg);padding:12px 20px;border-radius:12px;font-size:4vmin;cursor:pointer;}
+  .off-screen{display:none;align-items:center;justify-content:center;flex-direction:column;height:100%;width:100%;}
+  .goodbye{font-size:6vmin;color:var(--muted);}
+  @media (max-width:420px){ .logo{ font-size: 18vmin; } .message{ font-size: 6vmin; } .count{ font-size: 14vmin; } }
+</style>
+</head>
+<body>
+  <div class="wrap" id="main">
+    <div class="logo">iPhone</div>
+    <div class="message">Shutting down…</div>
+    <div class="count" id="counter">10</div>
+    <button class="btn" id="cancel">Cancel</button>
+    <div class="hint">Tip: add to Home Screen for a fullscreen effect (Safari → Share → Add to Home Screen).</div>
+  </div>
+  <div class="wrap off-screen" id="off">
+    <div style="height:20vmin;"></div>
+    <div class="goodbye">Device powered off.</div>
+    <div style="height:4vmin;"></div>
+    <div class="hint">Press the Home/Side button to wake.</div>
+  </div>
+<script>
+(function(){
+  let countEl = document.getElementById('counter');
+  let cancelBtn = document.getElementById('cancel');
+  let main = document.getElementById('main');
+  let off = document.getElementById('off');
+  let start = 10;
+  let t;
+  function playClick(freq, duration){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq; g.gain.value = 0.08;
+      o.connect(g); g.connect(ctx.destination); o.start();
+      setTimeout(()=>{ o.stop(); ctx.close(); }, duration);
+    }catch(e){}
+  }
+  function step(){
+    if (start <= 0) { main.style.display = 'none'; off.style.display = 'flex'; playClick(40, 300); return; }
+    countEl.textContent = start;
+    if (start <= 3) playClick(200 + start*50, 120);
+    start--; t = setTimeout(step, 1000);
+  }
+  function begin() {
+    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+    if (!t) t = setTimeout(step, 300);
+    window.removeEventListener('click', begin);
+  }
+  window.addEventListener('click', begin);
+  window.addEventListener('touchstart', begin, {passive:true});
+  cancelBtn.addEventListener('click', function(e){ e.stopPropagation(); clearTimeout(t); countEl.textContent = 'Canceled'; playClick(800,120); });
+})();
+</script>
+</body>
+</html>
